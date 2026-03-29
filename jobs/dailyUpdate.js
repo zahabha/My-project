@@ -3,10 +3,10 @@ const fs = require('fs');
 const path = require('path');
 const axios = require('axios');
 const cron = require('node-cron');
-const Anthropic = require('@anthropic-ai/sdk');
+const Groq = require('groq-sdk');
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });
+const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
 // ── Update state (in-memory) ──────────────────────────────────────────────────
 let updateStatus = {
@@ -283,8 +283,8 @@ async function fetchNewsForCountry(country) {
   });
 }
 
-// ── Claude API: summarise raw results into structured briefing ────────────────
-async function summariseWithClaude(country, rawResults) {
+// ── Groq API: summarise raw results into structured briefing ─────────────────
+async function summariseWithGroq(country, rawResults) {
   if (!rawResults || rawResults.length === 0) {
     return buildFallbackBriefing(country, 'No search results returned');
   }
@@ -293,21 +293,18 @@ async function summariseWithClaude(country, rawResults) {
     `[${i + 1}] Title: ${r.title}\nSnippet: ${r.snippet}\nURL: ${r.link}\nDate: ${r.date}`
   ).join('\n\n');
 
-  const prompt = `You are a senior policy analyst at the European Commission DG ENER, Unit F2. Based on the following search results, produce a structured intelligence briefing for ${country.name} covering: energy policy developments, renewable energy news, energy prices, energy security measures, ministerial/political changes relevant to energy, and EU directive transposition status. Be precise, use EU institutional language, flag anything politically significant for the Commission. Search results:\n\n${formattedResults}\n\nReturn JSON only with fields: summary (string, 2-3 sentences), details (array of bullet strings, each starting with a category tag like [POLICY], [RENEWABLES], [PRICES], [SECURITY], [POLITICAL], [DIRECTIVES], [INFRASTRUCTURE]), urgency (high/medium/low), key_sources (array of max 3 URLs from the search results), last_updated (ISO timestamp). Do not include any text outside the JSON object.`;
+  const prompt = `You are a senior policy analyst at the European Commission DG ENER, Unit F2. Based on the following search results, produce a structured intelligence briefing for ${country.name} covering: energy policy developments, renewable energy news, energy prices, energy security measures, ministerial/political changes relevant to energy, and EU directive transposition status. Be precise, use EU institutional language, flag anything politically significant for the Commission. Search results:\n\n${formattedResults}\n\nReturn JSON only with fields: summary (string, 2-3 sentences), details (array of bullet strings, each starting with a category tag like [POLICY], [RENEWABLES], [PRICES], [SECURITY], [POLITICAL], [DIRECTIVES], [INFRASTRUCTURE]), urgency (high/medium/low), key_sources (array of max 3 URLs from the search results), last_updated (ISO timestamp).`;
 
-  const message = await anthropic.messages.create({
-    model: 'claude-sonnet-4-20250514',
+  const completion = await groq.chat.completions.create({
+    model: 'llama-3.3-70b-versatile',
     max_tokens: 1500,
+    temperature: 0.2,
+    response_format: { type: 'json_object' },
     messages: [{ role: 'user', content: prompt }],
   });
 
-  const text = message.content[0].text.trim();
-
-  // Extract JSON (strip any accidental markdown code fences)
-  const jsonMatch = text.match(/\{[\s\S]*\}/);
-  if (!jsonMatch) throw new Error('Claude did not return valid JSON');
-
-  const parsed = JSON.parse(jsonMatch[0]);
+  const text = completion.choices[0].message.content.trim();
+  const parsed = JSON.parse(text);
 
   // Ensure required fields
   return {
@@ -372,8 +369,8 @@ async function runUpdate() {
       const rawResults = await fetchNewsForCountry(country);
       console.log(`    → ${rawResults.length} results retrieved`);
 
-      console.log(`    → Summarising with Claude...`);
-      const briefing = await summariseWithClaude(country, rawResults);
+      console.log(`    → Summarising with Groq (llama-3.3-70b)...`);
+      const briefing = await summariseWithGroq(country, rawResults);
       results[country.code] = briefing;
       console.log(`    → Done (urgency: ${briefing.urgency})`);
     } catch (err) {

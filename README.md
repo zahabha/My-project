@@ -1,158 +1,130 @@
 # ENER·F2 Intelligence Dashboard
 
-**Daily EU Energy Policy Monitor for DG ENER, Unit F2 — Relations with Member States**
+**Daily EU Energy Policy Monitor — European Commission · DG ENER · Unit F2**
 
-A full-stack web application that automatically searches the internet every morning for the latest energy policy news across all 27 EU Member States and produces structured intelligence briefings using the Claude AI model — all in one clean, dark-themed dashboard.
+---
+
+## Quick Start — One Command, Done
+
+Run this single command in your terminal to install, configure, and deploy everything:
+
+**Mac / Linux:**
+```bash
+chmod +x setup.sh && ./setup.sh
+```
+
+**Windows:** Double-click `setup.bat`, or in Command Prompt:
+```
+setup.bat
+```
+
+The script will:
+1. Ask for your 3 free API keys (with direct links to each sign-up page)
+2. Deploy the dashboard to Render.com
+3. Trigger the first intelligence refresh across all 27 EU Member States
+4. Open your live dashboard in the browser and print the URL
+
+**Total setup time: ~5 minutes.**
+**Total running cost: €0 — everything is on free tiers.**
+
+---
+
+## What You Need First
+
+Before running the setup script, sign up for these 3 free services:
+
+| Service | What it does | Sign up |
+|---------|-------------|---------|
+| **Groq** | AI model (LLaMA 3.3 70B) for summarising news into briefings | https://console.groq.com |
+| **Serper** | Google Search API — 2,500 free searches/month | https://serper.dev |
+| **Render** | Free cloud hosting for the Node.js app | https://dashboard.render.com |
+
+The setup script will ask you to paste each key in turn — it includes exact instructions for where to find each one.
 
 ---
 
 ## What It Does
 
-Every day at **06:30 Brussels time**, the dashboard:
+Every day at **06:30 Brussels time**, the dashboard automatically:
 
-1. Searches Google (via Serper API) for energy policy news for each of the 27 EU Member States — using both **English and local-language queries** for better coverage
-2. Sends the raw results to **Claude Sonnet** (Anthropic API) to produce structured intelligence briefings in EU institutional language
-3. Saves the results as a daily JSON file
-4. Displays everything in a clean, filterable dashboard with urgency indicators, country cards, and source links
+1. Runs **54 Google searches** via Serper — 2 per country (English + local language) across all 27 EU Member States
+2. Sends results to **Groq** (LLaMA 3.3 70B) with a DG ENER–specific prompt to produce structured intelligence briefings
+3. Saves the briefings as a daily JSON file
+4. Makes everything available in the dashboard
 
-Topics covered per country:
+**Topics covered per country:**
 - Energy policy and legislation (national & EU-level)
 - Renewable energy (solar, wind, hydrogen, nuclear)
 - Energy prices and affordability measures
-- Energy security and supply (geopolitical context incl. Russia, Middle East)
+- Energy security and supply (Russia, Middle East, geopolitical context)
 - Ministerial/government changes relevant to energy
 - Transposition of EU energy directives
 - Grid infrastructure, interconnectors, storage
+
+**Source coverage:** Both international outlets (Reuters, Politico Europe, Bloomberg, FT) AND country-specific outlets in local languages (Handelsblatt, Le Monde, Gazeta Wyborcza, Corriere della Sera, etc.)
 
 ---
 
 ## Estimated Daily Cost
 
-| Service | Daily usage | Estimated cost |
-|---|---|---|
-| Serper API | 54 searches (2 per country × 27) | ~€0.11 (at $2/1000 searches) |
-| Claude Sonnet | 27 API calls, ~1000 tokens each | ~€0.90–1.20 |
-| **Total** | | **~€1.00–1.30/day** |
+| Service | Usage | Cost |
+|---------|-------|------|
+| Serper API | 54 searches/day | **Free** (2,500/month included) |
+| Groq API | 27 LLM calls/day | **Free** (generous free tier) |
+| Render hosting | 1 Node.js web service | **Free** (free tier) |
+| **Total** | | **€0/day** |
 
-> Serper offers **2,500 free searches/month** on their free tier, which covers about 46 daily runs per month.
-
----
-
-## Prerequisites
-
-You need three things before you start:
-
-1. **Node.js** (version 18 or higher) — download at https://nodejs.org
-2. **An Anthropic API key** — sign up at https://console.anthropic.com
-3. **A Serper API key** — sign up at https://serper.dev (free tier available)
+> **Note on Render free tier:** Render's free tier "sleeps" services after 15 minutes of inactivity. The first request after sleep takes ~30 seconds to wake up. For always-on hosting, upgrade to Render Starter (~$7/month).
 
 ---
 
-## Setup — Step by Step
+## Dashboard Features
 
-### Step 1: Clone or download the project
+- **27 country cards** sorted by urgency (high → medium → routine)
+- **Colour-coded urgency indicators** (red / amber / green)
+- **Expandable briefings** with bullet-point details tagged by category (`[POLICY]`, `[RENEWABLES]`, `[PRICES]`, `[SECURITY]`, etc.)
+- **Source links** — top 3 URLs per country
+- **Region filter** — All / North / South / East / West / Baltics / Balkans
+- **Search bar** — filter by country name
+- **Date picker** — browse historical briefings
+- **Refresh Now button** — trigger an update at any time with live progress bar
+- **Mobile responsive** — works on phone/tablet
 
-If you have Git installed:
-```bash
-git clone <repository-url>
-cd ener-f2-dashboard
-```
+---
 
-Or download the ZIP file and unzip it, then open a terminal in the folder.
+## Manual Setup (Advanced)
 
-### Step 2: Install dependencies
+If you prefer to set things up manually without the script:
 
+### 1. Install dependencies
 ```bash
 npm install
 ```
 
-This downloads all the required packages. It may take a minute.
-
-### Step 3: Set up your environment variables
-
-Copy the example file:
+### 2. Create .env file
 ```bash
 cp .env.example .env
 ```
-
-Now open the `.env` file in any text editor and fill in your API keys:
-
+Edit `.env` and fill in:
 ```
-ANTHROPIC_API_KEY=sk-ant-your-key-here
+GROQ_API_KEY=gsk_your-key-here
 SERPER_API_KEY=your-serper-key-here
 PORT=3000
 ```
 
-**Where to find your keys:**
-- **Anthropic key**: Log into https://console.anthropic.com → click your profile → API Keys → Create Key
-- **Serper key**: Log into https://serper.dev → Dashboard → API Key (shown on the home screen)
-
-### Step 4: Start the server
-
+### 3. Run locally
 ```bash
 npm start
 ```
+Open http://localhost:3000 — then click **Refresh Now** for the first update.
 
-You should see:
-```
-ENER·F2 Intelligence Dashboard running on port 3000
-Daily update scheduled for 06:30 Europe/Brussels
-```
-
-### Step 5: Open the dashboard
-
-Open your browser and go to: **http://localhost:3000**
-
-### Step 6: Run your first update
-
-The dashboard will be empty until the first update runs. Click the **"Refresh Now"** button in the top-right corner to immediately fetch briefings for all 27 countries.
-
-This takes approximately **5–10 minutes** (27 countries × 2 API calls each, staggered). A progress bar shows which country is being processed.
-
----
-
-## Daily Automatic Updates
-
-The dashboard automatically refreshes every morning at **06:30 Brussels time** when the server is running. If you need a different time, edit line ~175 in `jobs/dailyUpdate.js`:
-
-```js
-cron.schedule('30 6 * * *', () => { ... }, { timezone: 'Europe/Brussels' });
-```
-
-Change `'30 6 * * *'` to any cron expression. For example:
-- `'0 7 * * *'` = 07:00 every day
-- `'0 6 * * 1-5'` = 06:00 on weekdays only
-
----
-
-## Deploying to Railway.app
-
-Railway is a simple cloud hosting platform. Here's how to deploy:
-
-### Step 1: Create a Railway account
-
-Go to https://railway.app and sign up (free tier available).
-
-### Step 2: Create a new project
-
-1. Click **"New Project"**
-2. Choose **"Deploy from GitHub repo"** — connect your GitHub account and select this repository
-3. Railway will detect the `railway.json` file and configure automatically
-
-### Step 3: Add environment variables
-
-In Railway:
-1. Click your project → **"Variables"** tab
-2. Add each variable:
-   - `ANTHROPIC_API_KEY` = your key
-   - `SERPER_API_KEY` = your key
-   - `PORT` = 3000 (Railway may set this automatically)
-
-### Step 4: Deploy
-
-Click **"Deploy"**. Railway will build and start the server. You'll get a public URL like `https://ener-f2-dashboard.up.railway.app`.
-
-> **Note**: Railway's free tier sleeps idle apps. For daily scheduling to work reliably, use the **Hobby plan** ($5/month) which keeps apps always-on.
+### 4. Deploy to Render manually
+1. Push this repo to GitHub
+2. Go to https://dashboard.render.com → New → Web Service
+3. Connect your GitHub repo
+4. Render will detect `render.yaml` automatically
+5. Add your environment variables under **Environment**
+6. Click **Deploy**
 
 ---
 
@@ -160,53 +132,38 @@ Click **"Deploy"**. Railway will build and start the server. You'll get a public
 
 ```
 ener-f2-dashboard/
-├── server.js               ← Express server and API routes
+├── setup.sh                    ← One-command setup (Mac/Linux)
+├── setup.bat                   ← One-command setup (Windows)
+├── scripts/
+│   └── setup-interactive.js    ← Cross-platform deploy logic (Node.js)
+├── server.js                   ← Express server + API routes
 ├── jobs/
-│   └── dailyUpdate.js      ← Cron job, Serper API calls, Claude summarisation
+│   └── dailyUpdate.js          ← Cron job · Serper search · Groq summarisation
 ├── public/
-│   ├── index.html          ← Frontend single-page app
-│   ├── style.css           ← EU colour scheme styling
-│   └── app.js              ← Frontend JavaScript
-├── data/                   ← Daily JSON briefing files (auto-created)
-│   └── YYYY-MM-DD.json     ← One file per day
-├── .env.example            ← Template for environment variables
-├── .gitignore
-├── package.json
-├── railway.json            ← Railway deployment config
-├── Procfile                ← Process file for Heroku/Railway
-└── README.md
+│   ├── index.html              ← Single-page app
+│   ├── style.css               ← EU navy & gold colour scheme
+│   └── app.js                  ← Frontend JavaScript
+├── data/                       ← Daily JSON briefings (auto-created)
+├── render.yaml                 ← Render.com deployment blueprint
+├── .env.example                ← Environment variable template
+└── package.json
 ```
 
 ---
 
-## API Reference
+## Customising Search Queries
 
-The server exposes these endpoints (for power users):
+Each country in `jobs/dailyUpdate.js` has two search queries:
 
-| Method | Path | Description |
-|---|---|---|
-| `GET` | `/api/dates` | List all dates with available briefings |
-| `GET` | `/api/briefings/latest` | Get the most recent briefing |
-| `GET` | `/api/briefings/YYYY-MM-DD` | Get briefings for a specific date |
-| `GET` | `/api/status` | Check if an update is running |
-| `POST` | `/api/refresh` | Manually trigger an update |
+- `englishQuery` — international/English search
+- `localQuery` — local language for better domestic coverage
 
----
-
-## Customising the Search Queries
-
-Each country has two search queries defined in `jobs/dailyUpdate.js` in the `EU_MEMBER_STATES` array:
-
-- `englishQuery` — English-language Google search query
-- `localQuery` — Local-language query for better coverage of domestic outlets
-
-To add topics or change the search focus, edit the query strings for each country. For example, to add hydrogen to France's search:
-
+To add topics (e.g. hydrogen for France):
 ```js
 {
   code: 'FR', name: 'France', ...
-  englishQuery: 'France energy policy hydrogen nuclear renewable electricity 2025',
-  localQuery: 'France politique énergétique hydrogène nucléaire renouvelable 2025',
+  englishQuery: 'France energy policy hydrogen nuclear electricity 2025',
+  localQuery: 'France politique énergétique hydrogène nucléaire 2025',
 }
 ```
 
@@ -214,25 +171,36 @@ To add topics or change the search focus, edit the query strings for each countr
 
 ## Troubleshooting
 
-**"No briefings available yet" on first load**
-→ Click "Refresh Now". The dashboard is empty until the first update runs.
+**"No briefings available yet"**
+→ Click **Refresh Now**. The first run takes ~5–8 minutes for all 27 countries.
 
-**Update fails for some countries**
-→ Normal — API errors are handled gracefully. Those countries will show an error card. Other countries still load. Check the server console for details.
+**Dashboard opens but shows blank for a long time**
+→ Render free tier is waking up (takes ~30s). Refresh the page once it's awake.
 
-**"SERPER_API_KEY is not set"**
-→ Your `.env` file is missing or the key is not filled in. Check Step 3 above.
+**Render deployment fails with GitHub error**
+→ Go to https://dashboard.render.com → Profile → Git Providers and connect your GitHub account, then run `setup.sh` again.
 
-**Cron job doesn't fire**
-→ The server must be running at 06:30 Brussels time. On Railway, ensure you're using always-on hosting (Hobby plan).
+**"Your Render API key is invalid"**
+→ Create a new key at https://dashboard.render.com → Account Settings → API Keys.
 
-**High API costs**
-→ You can reduce costs by only updating on weekdays: change the cron schedule to `'30 6 * * 1-5'`. This reduces monthly cost by ~30%.
+**Some countries show error cards**
+→ Normal — individual country failures don't block the others. Check the server console for details.
+
+**Cron job doesn't fire at 06:30**
+→ Render free tier sleeps after 15 min of inactivity. The cron runs inside the Node process — if the service is asleep it won't fire. Upgrade to Render Starter for always-on, or click **Refresh Now** each morning.
 
 ---
 
-## Licence
+## API Reference
 
-MIT — for internal European Commission use.
+| Method | Path | Description |
+|--------|------|-------------|
+| `GET`  | `/api/dates` | List all dates with saved briefings |
+| `GET`  | `/api/briefings/latest` | Latest briefing |
+| `GET`  | `/api/briefings/YYYY-MM-DD` | Briefing for a specific date |
+| `GET`  | `/api/status` | Update job status (running / idle) |
+| `POST` | `/api/refresh` | Manually trigger an update |
 
-Built for DG ENER Unit F2 — Relations with Member States and the Energy Community.
+---
+
+*Built for DG ENER Unit F2 — Relations with Member States and the Energy Community.*
