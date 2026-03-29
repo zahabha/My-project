@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ENER·F2 Intelligence Dashboard</title>
+  <link rel="stylesheet" href="style.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+</head>
+<body>
+
+  <!-- ── Header ─────────────────────────────────────────────────────────── -->
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="header-left">
+        <div class="eu-stars" aria-hidden="true">★ ★ ★ ★ ★</div>
+        <div class="header-title-block">
+          <h1 class="site-title">ENER<span class="dot">·</span>F2 Intelligence Dashboard</h1>
+          <p class="site-subtitle">European Commission · DG ENER · Unit F2 — Relations with Member States</p>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="header-meta">
+          <span class="meta-item" id="header-date"></span>
+          <span class="meta-divider">|</span>
+          <span class="meta-item" id="header-updated">Not yet updated today</span>
+        </div>
+        <button class="btn btn-primary" id="refresh-btn" onclick="triggerRefresh()">
+          <span class="btn-icon">↻</span>
+          <span class="btn-label">Refresh Now</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Progress bar (shown during refresh) -->
+    <div class="progress-bar-wrap" id="progress-wrap" style="display:none">
+      <div class="progress-bar" id="progress-bar"></div>
+      <span class="progress-label" id="progress-label">Preparing…</span>
+    </div>
+  </header>
+
+  <!-- ── Toolbar ────────────────────────────────────────────────────────── -->
+  <div class="toolbar">
+    <div class="toolbar-inner">
+      <div class="search-wrap">
+        <span class="search-icon">🔍</span>
+        <input
+          type="text"
+          id="search-input"
+          class="search-input"
+          placeholder="Search countries…"
+          oninput="filterCountries()"
+        />
+      </div>
+
+      <div class="filter-wrap">
+        <span class="filter-label">Region:</span>
+        <button class="filter-btn active" data-region="all" onclick="setRegion(this)">All</button>
+        <button class="filter-btn" data-region="North" onclick="setRegion(this)">North</button>
+        <button class="filter-btn" data-region="South" onclick="setRegion(this)">South</button>
+        <button class="filter-btn" data-region="East" onclick="setRegion(this)">East</button>
+        <button class="filter-btn" data-region="West" onclick="setRegion(this)">West</button>
+        <button class="filter-btn" data-region="Baltics" onclick="setRegion(this)">Baltics</button>
+        <button class="filter-btn" data-region="Balkans" onclick="setRegion(this)">Balkans</button>
+      </div>
+
+      <div class="date-wrap">
+        <label for="date-picker" class="filter-label">Briefing date:</label>
+        <select id="date-picker" class="date-select" onchange="loadBriefings(this.value)">
+          <option value="latest">Today (latest)</option>
+        </select>
+      </div>
+
+      <div class="urgency-legend">
+        <span class="urgency-dot high"></span><span>High</span>
+        <span class="urgency-dot medium"></span><span>Notable</span>
+        <span class="urgency-dot low"></span><span>Routine</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Stats bar ──────────────────────────────────────────────────────── -->
+  <div class="stats-bar" id="stats-bar" style="display:none">
+    <div class="stats-inner">
+      <span class="stat"><span class="stat-dot high"></span><span id="stat-high">0</span> High priority</span>
+      <span class="stat"><span class="stat-dot medium"></span><span id="stat-medium">0</span> Notable</span>
+      <span class="stat"><span class="stat-dot low"></span><span id="stat-low">0</span> Routine</span>
+      <span class="stat stat-divider">|</span>
+      <span class="stat"><strong id="stat-total">0</strong> countries loaded</span>
+    </div>
+  </div>
+
+  <!-- ── Main content ───────────────────────────────────────────────────── -->
+  <main class="main-content">
+    <!-- Loading state -->
+    <div class="loading-state" id="loading-state">
+      <div class="spinner"></div>
+      <p>Loading intelligence briefings…</p>
+    </div>
+
+    <!-- Empty state -->
+    <div class="empty-state" id="empty-state" style="display:none">
+      <div class="empty-icon">📋</div>
+      <h2>No briefings available yet</h2>
+      <p>Click <strong>Refresh Now</strong> to fetch today's energy intelligence across all 27 EU Member States.</p>
+      <button class="btn btn-primary btn-large" onclick="triggerRefresh()">
+        <span class="btn-icon">↻</span> Run First Update
+      </button>
+    </div>
+
+    <!-- No results state (after filter) -->
+    <div class="no-results" id="no-results" style="display:none">
+      <div class="empty-icon">🔍</div>
+      <p>No countries match your search.</p>
+    </div>
+
+    <!-- Country grid -->
+    <div class="country-grid" id="country-grid"></div>
+  </main>
+
+  <!-- ── Country card template ──────────────────────────────────────────── -->
+  <template id="card-template">
+    <article class="country-card" data-code="" data-region="" data-urgency="">
+      <div class="card-header">
+        <div class="card-flag-name">
+          <span class="card-flag"></span>
+          <span class="card-name"></span>
+        </div>
+        <div class="card-badges">
+          <span class="urgency-badge"></span>
+          <span class="source-count-badge"></span>
+        </div>
+      </div>
+
+      <div class="card-summary"></div>
+
+      <div class="card-sources">
+        <span class="sources-label">Sources:</span>
+        <ul class="sources-list"></ul>
+      </div>
+
+      <button class="expand-btn" onclick="toggleCard(this)">
+        <span class="expand-label">Read more</span>
+        <span class="expand-chevron">▾</span>
+      </button>
+
+      <div class="card-details" style="display:none">
+        <ul class="details-list"></ul>
+      </div>
+
+      <div class="card-timestamp"></div>
+    </article>
+  </template>
+
+  <!-- ── Toast notification ─────────────────────────────────────────────── -->
+  <div class="toast" id="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

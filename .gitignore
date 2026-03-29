@@ -1,0 +1,20 @@
+# Environment
+.env
+
+# Dependencies
+node_modules/
+
+# Data files (optional — remove this line if you want to commit saved briefings)
+# data/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Runtime
+.nyc_output
+coverage/
